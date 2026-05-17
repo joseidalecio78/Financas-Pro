@@ -1,0 +1,417 @@
+x<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Finanças Pro - Vendas + Gastos | Backup Funcional</title>
+    <!-- Tailwind + Font Awesome + Google Fonts -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { 'sans': ['Inter', 'system-ui', 'sans-serif'] },
+                    animation: { 'float': 'float 3s ease-in-out infinite' },
+                    keyframes: { float: { '0%,100%': { transform: 'translateY(0px)' }, '50%': { transform: 'translateY(-5px)' } } }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { scroll-behavior: smooth; }
+        .modal-scale { animation: modalPop 0.2s cubic-bezier(0.34, 1.2, 0.64, 1); }
+        @keyframes modalPop { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+        .tab-active { background: linear-gradient(135deg, #4f46e5, #7c3aed); box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3); }
+        .toast-slide { animation: slideUp 0.2s ease forwards; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-slate-950 via-indigo-950/20 to-slate-950 text-slate-100 font-sans">
+
+    <div class="max-w-md mx-auto px-4 pt-5 pb-28 relative z-10">
+        <!-- HEADER -->
+        <header class="flex justify-between items-center mb-5">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 bg-gradient-to-tr from-indigo-500 to-purple-500 rounded-xl flex items-center justify-center shadow-lg">
+                    <i class="fa-solid fa-chart-line text-white text-sm"></i>
+                </div>
+                <h1 class="text-xl font-bold bg-gradient-to-r from-indigo-300 to-purple-200 bg-clip-text text-transparent">
+                    Finanças Pro
+                </h1>
+            </div>
+            <div class="flex gap-2">
+                <!-- Backup com menu dropdown -->
+                <div class="relative">
+                    <button id="btnBackupMenu" class="p-2 bg-slate-800/70 backdrop-blur-sm rounded-xl border border-slate-700 hover:bg-slate-700/80 transition">
+                        <i class="fa-solid fa-database text-emerald-400 text-sm"></i>
+                    </button>
+                    <div id="backupDropdown" class="absolute right-0 mt-2 w-44 bg-slate-900/95 backdrop-blur-md border border-slate-700 rounded-2xl shadow-xl hidden z-50 overflow-hidden">
+                        <button onclick="exportarBackupCompleto()" class="w-full text-left px-4 py-2.5 text-sm hover:bg-indigo-500/20 flex items-center gap-2"><i class="fa-solid fa-download text-blue-400"></i> Exportar Backup (Downloads)</button>
+                        <button onclick="importarBackupCompleto()" class="w-full text-left px-4 py-2.5 text-sm hover:bg-indigo-500/20 flex items-center gap-2"><i class="fa-solid fa-upload text-emerald-400"></i> Importar Backup</button>
+                        <input type="file" id="importFileInput" accept=".json" class="hidden" />
+                    </div>
+                </div>
+                <button onclick="abrirModalIA()" class="p-2 bg-slate-800/70 backdrop-blur-sm rounded-xl border border-slate-700 hover:bg-slate-700/80 transition">
+                    <i class="fa-solid fa-wand-magic-sparkles text-amber-400 text-sm"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- ABAS -->
+        <div class="flex bg-slate-800/50 p-1 rounded-2xl mb-6 backdrop-blur-sm border border-slate-700/50">
+            <button id="tabVendasBtn" class="flex-1 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition-all tab-active text-white"><i class="fa-solid fa-cart-shopping"></i> Vendas</button>
+            <button id="tabGastosBtn" class="flex-1 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition-all text-slate-400"><i class="fa-solid fa-wallet"></i> Gastos</button>
+        </div>
+
+        <!-- SEÇÃO VENDAS -->
+        <div id="vendasSection">
+            <div class="relative overflow-hidden bg-gradient-to-br from-indigo-600 via-indigo-700 to-purple-800 rounded-3xl shadow-2xl shadow-indigo-950/50 mb-8 p-6 border border-white/20">
+                <div class="absolute right-0 top-0 opacity-20"><i class="fa-solid fa-coins text-7xl -rotate-12"></i></div>
+                <p class="text-indigo-100 text-xs font-semibold uppercase tracking-wider mb-1"><i class="fa-regular fa-clock"></i> Total a Receber</p>
+                <h2 id="totalReceber" class="text-4xl font-extrabold tracking-tight mb-3">R$ 0,00</h2>
+                <div class="grid grid-cols-2 gap-2 text-sm">
+                    <div class="bg-black/25 rounded-2xl py-2 px-3 flex justify-between"><span><i class="fa-regular fa-hourglass-half text-amber-300"></i> Pendentes</span><span id="qtdPendentes" class="font-bold text-amber-200">0</span></div>
+                    <div class="bg-black/25 rounded-2xl py-2 px-3 flex justify-between"><span><i class="fa-regular fa-calendar-xmark text-red-300"></i> Atrasadas</span><span id="qtdAtrasadas" class="font-bold text-red-200">0</span></div>
+                </div>
+                <div class="mt-3 text-[11px] text-indigo-200"><i class="fa-regular fa-chart-scatter"></i> <span id="recuperacaoHint">Nenhuma parcela quitada</span></div>
+            </div>
+            <div class="mb-2 flex justify-between items-center"><h3 class="text-md font-bold text-slate-300"><i class="fa-solid fa-receipt text-indigo-400"></i> Parcelas em aberto</h3><span class="text-[10px] bg-slate-800/60 px-2 py-1 rounded-full">Clique ✓ para quitar</span></div>
+            <div id="listaParcelas" class="space-y-3"></div>
+        </div>
+
+        <!-- SEÇÃO GASTOS -->
+        <div id="gastosSection" class="hidden">
+            <div class="bg-gradient-to-br from-emerald-800 to-teal-800 rounded-3xl shadow-2xl p-6 mb-6 border border-white/20">
+                <p class="text-emerald-100 text-xs uppercase tracking-wide"><i class="fa-regular fa-credit-card"></i> Total de Gastos (Este mês)</p>
+                <h2 id="totalGastosMes" class="text-4xl font-bold mt-1 mb-3">R$ 0,00</h2>
+                <div class="flex justify-between text-sm"><span><i class="fa-regular fa-calendar"></i> Mês atual</span><span id="mesReferencia" class="font-mono">--</span></div>
+            </div>
+            <button onclick="abrirModalGasto()" class="w-full mb-4 py-3 bg-emerald-600 hover:bg-emerald-700 rounded-2xl flex items-center justify-center gap-2 font-semibold shadow-lg transition"><i class="fa-solid fa-plus-circle"></i> Novo Gasto / Compra</button>
+            <div class="flex justify-between items-center mb-2"><h3 class="text-md font-bold text-slate-300"><i class="fa-solid fa-list-ul text-emerald-400"></i> Últimos Gastos</h3><button onclick="excluirTodosGastos()" class="text-xs text-red-400 hover:text-red-300"><i class="fa-regular fa-trash-can"></i> Limpar tudo</button></div>
+            <div id="listaGastos" class="space-y-2"></div>
+        </div>
+
+        <!-- BOTÕES FLUTUANTES -->
+        <button id="fabVendas" onclick="abrirModalVenda()" class="fixed bottom-6 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-xs bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white font-bold py-4 px-6 rounded-2xl shadow-2xl flex items-center justify-center gap-2 transition-all z-40 border border-white/20"><i class="fa-solid fa-plus-circle"></i> Nova Venda a Prazo</button>
+        <button id="fabGastos" onclick="abrirModalGasto()" class="fixed bottom-6 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-xs bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-bold py-4 px-6 rounded-2xl shadow-2xl flex items-center justify-center gap-2 transition-all z-40 border border-white/20 hidden"><i class="fa-solid fa-bag-shopping"></i> Novo Gasto</button>
+
+        <!-- TOAST -->
+        <div id="toastMessage" class="fixed bottom-24 left-4 right-4 max-w-sm mx-auto z-50 pointer-events-none transition-all duration-300 opacity-0 translate-y-5"></div>
+    </div>
+
+    <!-- MODAL VENDA -->
+    <div id="modalVenda" class="fixed inset-0 bg-black/80 backdrop-blur-md hidden items-center justify-center p-4 z-50">
+        <div class="bg-slate-900 border border-slate-700 p-6 rounded-3xl w-full max-w-sm modal-scale">
+            <div class="flex justify-between items-center mb-3"><h3 class="text-xl font-bold text-indigo-300">Registrar Venda</h3><button onclick="fecharModalVenda()" class="text-slate-400"><i class="fa-regular fa-circle-xmark text-xl"></i></button></div>
+            <form onsubmit="salvarVenda(event)" class="space-y-4">
+                <div><label class="text-xs text-slate-400">Cliente</label><input type="text" id="nomeCliente" required class="w-full bg-slate-800 rounded-xl p-3 text-sm"></div>
+                <div class="grid grid-cols-2 gap-3"><div><label>Valor Total</label><input type="number" step="0.01" id="valorTotal" required class="bg-slate-800 rounded-xl p-3 text-sm"></div><div><label>Parcelas (1-12)</label><input type="number" id="numParcelas" min="1" max="12" value="1" class="bg-slate-800 rounded-xl p-3 text-sm"></div></div>
+                <div><label>Primeiro vencimento</label><input type="date" id="dataVencimento" required class="bg-slate-800 rounded-xl p-3 text-sm"></div>
+                <div class="flex gap-2"><button type="button" onclick="fecharModalVenda()" class="w-1/2 py-3 bg-slate-800 rounded-xl">Cancelar</button><button type="submit" class="w-1/2 py-3 bg-indigo-500 rounded-xl">Salvar</button></div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL GASTO -->
+    <div id="modalGasto" class="fixed inset-0 bg-black/80 backdrop-blur-md hidden items-center justify-center p-4 z-50">
+        <div class="bg-slate-900 border border-slate-700 p-6 rounded-3xl w-full max-w-sm modal-scale">
+            <div class="flex justify-between mb-3"><h3 class="text-xl font-bold text-emerald-300">Registrar Gasto</h3><button onclick="fecharModalGasto()" class="text-slate-400"><i class="fa-regular fa-circle-xmark text-xl"></i></button></div>
+            <form onsubmit="salvarGasto(event)" class="space-y-4">
+                <div><label class="text-xs text-slate-400">Descrição</label><input type="text" id="descGasto" required placeholder="Ex: Mercado, Uber..." class="w-full bg-slate-800 rounded-xl p-3 text-sm"></div>
+                <div class="grid grid-cols-2 gap-3"><div><label>Valor (R$)</label><input type="number" step="0.01" id="valorGasto" required class="bg-slate-800 rounded-xl p-3 text-sm"></div><div><label>Categoria</label><select id="categoriaGasto" class="bg-slate-800 rounded-xl p-3 text-sm"><option>Alimentação</option><option>Transporte</option><option>Lazer</option><option>Saúde</option><option>Educação</option><option>Outros</option></select></div></div>
+                <div><label>Data do gasto</label><input type="date" id="dataGasto" required class="bg-slate-800 rounded-xl p-3 text-sm"></div>
+                <div class="flex gap-2"><button type="button" onclick="fecharModalGasto()" class="w-1/2 py-3 bg-slate-800 rounded-xl">Cancelar</button><button type="submit" class="w-1/2 py-3 bg-emerald-600 rounded-xl font-semibold">Salvar</button></div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL IA -->
+    <div id="modalIA" class="fixed inset-0 bg-black/80 backdrop-blur-md hidden items-center justify-center p-4 z-50">
+        <div class="bg-slate-900 border border-slate-700 p-5 rounded-3xl w-full max-w-sm modal-scale">
+            <div class="flex justify-between items-center mb-3"><h3 class="text-lg font-bold flex gap-2"><i class="fa-solid fa-brain text-amber-400"></i> Consultoria IA</h3><button onclick="fecharModalIA()" class="text-slate-400"><i class="fa-solid fa-xmark text-xl"></i></button></div>
+            <div class="bg-slate-800/60 p-3 rounded-xl border border-amber-500/30 mb-3"><label class="text-[10px] text-amber-300 uppercase">🔑 Google Gemini Key</label><input type="password" id="geminiKey" placeholder="Insira sua chave" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs mt-1"></div>
+            <button onclick="gerarAnaliseIA()" class="w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold rounded-xl text-sm">Gerar Relatório de Risco</button>
+            <div id="retornoIA" class="mt-3 text-xs text-slate-300 p-2 bg-slate-800/40 rounded">Clique para analisar os clientes.</div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== DADOS GLOBAIS ====================
+        let vendas = JSON.parse(localStorage.getItem('vendas')) || [];
+        let gastos = JSON.parse(localStorage.getItem('gastos')) || [];
+
+        // ==================== TOAST ====================
+        function showToast(msg, tipo = 'success') {
+            const toast = document.getElementById('toastMessage');
+            const bg = tipo === 'success' ? 'bg-emerald-600' : (tipo === 'error' ? 'bg-red-600' : 'bg-indigo-600');
+            toast.innerHTML = `<div class="${bg} text-white rounded-xl px-4 py-3 shadow-2xl flex items-center gap-2 text-sm toast-slide"><i class="fa-${tipo === 'success' ? 'solid fa-circle-check' : 'solid fa-triangle-exclamation'}"></i> ${msg}</div>`;
+            toast.classList.remove('opacity-0', 'translate-y-5');
+            toast.classList.add('opacity-100', 'translate-y-0');
+            setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', 'translate-y-5');
+            }, 2800);
+        }
+
+        // ==================== BACKUP CORRIGIDO (SALVA EM DOWNLOADS) ====================
+        function exportarBackupCompleto() {
+            try {
+                const backup = {
+                    vendas: vendas,
+                    gastos: gastos,
+                    version: "1.0",
+                    timestamp: new Date().toISOString()
+                };
+                const dataStr = JSON.stringify(backup, null, 2);
+                const blob = new Blob([dataStr], { type: "application/json" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `financas_completo_${new Date().toISOString().slice(0,19).replace(/:/g, '-')}.json`;
+                // Adiciona ao body, clica e remove para garantir o download no Chrome/Firefox/Safari
+                document.body.appendChild(a);
+                a.click();
+                // Pequeno delay para limpeza
+                setTimeout(() => {
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                }, 150);
+                showToast("Backup salvo na pasta Downloads! ✅", "success");
+            } catch (err) {
+                showToast("Erro ao exportar: " + err.message, "error");
+                console.error(err);
+            }
+        }
+
+        function importarBackupCompleto() {
+            const input = document.getElementById('importFileInput');
+            input.value = '';
+            input.click();
+            input.onchange = (event) => {
+                const file = event.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        const dados = JSON.parse(e.target.result);
+                        if (dados.vendas && Array.isArray(dados.vendas) && dados.gastos && Array.isArray(dados.gastos)) {
+                            vendas = dados.vendas;
+                            gastos = dados.gastos;
+                            localStorage.setItem('vendas', JSON.stringify(vendas));
+                            localStorage.setItem('gastos', JSON.stringify(gastos));
+                            renderizarVendas();
+                            renderizarGastos();
+                            showToast("Backup restaurado com sucesso!", "success");
+                        } else throw new Error("Formato inválido");
+                    } catch (er) {
+                        showToast("Arquivo inválido ou corrompido.", "error");
+                    }
+                };
+                reader.readAsText(file);
+            };
+        }
+
+        // Dropdown menu
+        const menuBtn = document.getElementById('btnBackupMenu');
+        const dropdown = document.getElementById('backupDropdown');
+        if (menuBtn) {
+            menuBtn.addEventListener('click', (e) => { e.stopPropagation(); dropdown.classList.toggle('hidden'); });
+            document.addEventListener('click', () => dropdown.classList.add('hidden'));
+        }
+
+        // ==================== VENDAS ====================
+        function salvarVenda(e) {
+            e.preventDefault();
+            const cliente = document.getElementById('nomeCliente').value.trim();
+            const valorTotal = parseFloat(document.getElementById('valorTotal').value);
+            const numParcelas = parseInt(document.getElementById('numParcelas').value);
+            const dataBase = new Date(document.getElementById('dataVencimento').value);
+            if (!cliente || isNaN(valorTotal) || valorTotal <= 0 || isNaN(dataBase.getTime())) {
+                showToast("Preencha todos os campos corretamente", "error");
+                return;
+            }
+            const valorParcela = valorTotal / numParcelas;
+            const parcelas = [];
+            for (let i = 0; i < numParcelas; i++) {
+                const dt = new Date(dataBase);
+                dt.setMonth(dt.getMonth() + i);
+                parcelas.push({
+                    id: Date.now() + i + Math.random(),
+                    numero: i + 1,
+                    vencimento: dt.toISOString().split('T')[0],
+                    valor: valorParcela,
+                    paga: false
+                });
+            }
+            vendas.push({ id: Date.now(), cliente, total: valorTotal, parcelas });
+            localStorage.setItem('vendas', JSON.stringify(vendas));
+            fecharModalVenda();
+            document.getElementById('nomeCliente').value = '';
+            document.getElementById('valorTotal').value = '';
+            document.getElementById('numParcelas').value = '1';
+            renderizarVendas();
+            showToast(`Venda de R$ ${valorTotal.toFixed(2)} para ${cliente}`, "success");
+        }
+
+        function alternarParcela(vendaId, parcelaId) {
+            vendas = vendas.map(v => {
+                if (v.id === vendaId) {
+                    v.parcelas = v.parcelas.map(p => {
+                        if (p.id === parcelaId) p.paga = !p.paga;
+                        return p;
+                    });
+                }
+                return v;
+            });
+            localStorage.setItem('vendas', JSON.stringify(vendas));
+            renderizarVendas();
+        }
+
+        function renderizarVendas() {
+            const lista = document.getElementById('listaParcelas');
+            lista.innerHTML = '';
+            let totalReceber = 0, pendentes = 0, atrasadas = 0, quitadoTotal = 0, totalGeral = 0;
+            const hoje = new Date().toISOString().split('T')[0];
+            vendas.forEach(v => { totalGeral += v.total; v.parcelas.forEach(p => { if (p.paga) quitadoTotal += p.valor; else totalReceber += p.valor; }); });
+            vendas.forEach(v => {
+                v.parcelas.forEach(p => {
+                    if (!p.paga) {
+                        const ehAtrasada = p.vencimento < hoje;
+                        if (ehAtrasada) atrasadas++; else pendentes++;
+                        const card = document.createElement('div');
+                        card.className = "bg-slate-800/60 border border-slate-700 p-4 rounded-2xl flex justify-between items-center";
+                        card.innerHTML = `<div><h4 class="font-semibold">${escapeHtml(v.cliente)}</h4><p class="text-xs text-slate-400">Parc ${p.numero}/${v.parcelas.length} • Vence ${p.vencimento.split('-').reverse().join('/')}</p></div><div class="flex gap-2"><span class="text-sm font-bold ${ehAtrasada ? 'text-red-400' : 'text-amber-400'}">R$ ${p.valor.toFixed(2).replace('.', ',')}</span><button onclick="alternarParcela(${v.id}, ${p.id})" class="w-7 h-7 rounded-full bg-slate-700 hover:bg-emerald-500/40 flex items-center justify-center"><i class="fa-solid fa-check text-[11px]"></i></button></div>`;
+                        lista.appendChild(card);
+                    }
+                });
+            });
+            if (vendas.length === 0) lista.innerHTML = `<div class="text-center text-slate-500 py-10"><i class="fa-regular fa-folder-open text-3xl"></i><p>Nenhuma parcela</p></div>`;
+            document.getElementById('totalReceber').innerHTML = `R$ ${totalReceber.toFixed(2).replace('.', ',')}`;
+            document.getElementById('qtdPendentes').innerText = pendentes;
+            document.getElementById('qtdAtrasadas').innerText = atrasadas;
+            const perc = totalGeral > 0 ? ((quitadoTotal / totalGeral) * 100).toFixed(0) : 0;
+            document.getElementById('recuperacaoHint').innerHTML = `${perc}% do total quitado • R$ ${quitadoTotal.toFixed(2).replace('.', ',')} recebidos`;
+        }
+
+        // ==================== GASTOS ====================
+        function salvarGasto(e) {
+            e.preventDefault();
+            const desc = document.getElementById('descGasto').value.trim();
+            const valor = parseFloat(document.getElementById('valorGasto').value);
+            const categoria = document.getElementById('categoriaGasto').value;
+            const data = document.getElementById('dataGasto').value;
+            if (!desc || isNaN(valor) || valor <= 0 || !data) { showToast("Preencha todos os campos", "error"); return; }
+            gastos.unshift({ id: Date.now(), descricao: desc, valor, categoria, data });
+            localStorage.setItem('gastos', JSON.stringify(gastos));
+            fecharModalGasto();
+            document.getElementById('descGasto').value = '';
+            renderizarGastos();
+            showToast(`Gasto de R$ ${valor.toFixed(2)} adicionado`, "success");
+        }
+
+        function excluirGasto(id) {
+            gastos = gastos.filter(g => g.id !== id);
+            localStorage.setItem('gastos', JSON.stringify(gastos));
+            renderizarGastos();
+            showToast("Gasto removido", "info");
+        }
+
+        function excluirTodosGastos() {
+            if (confirm("Excluir todos os gastos permanentemente?")) { gastos = []; localStorage.setItem('gastos', JSON.stringify(gastos)); renderizarGastos(); showToast("Todos os gastos removidos", "info"); }
+        }
+
+        function renderizarGastos() {
+            const container = document.getElementById('listaGastos');
+            container.innerHTML = '';
+            if (gastos.length === 0) { container.innerHTML = `<div class="text-center text-slate-500 py-8 bg-slate-800/30 rounded-2xl"><i class="fa-regular fa-receipt text-2xl"></i><p class="text-sm">Nenhum gasto registrado</p></div>`; document.getElementById('totalGastosMes').innerText = "R$ 0,00"; document.getElementById('mesReferencia').innerText = new Date().toLocaleString('pt-BR', { month: 'long' }).toUpperCase(); return; }
+            const hoje = new Date();
+            const anoAtual = hoje.getFullYear(), mesAtual = hoje.getMonth();
+            let totalMes = 0;
+            gastos.forEach(g => {
+                const dataG = new Date(g.data);
+                if (dataG.getFullYear() === anoAtual && dataG.getMonth() === mesAtual) totalMes += g.valor;
+                const card = document.createElement('div');
+                card.className = "bg-slate-800/50 border border-slate-700 rounded-xl p-3 flex justify-between items-center";
+                card.innerHTML = `<div><span class="text-xs text-emerald-300 bg-emerald-950/50 px-2 py-0.5 rounded-full">${g.categoria}</span><p class="font-medium text-sm mt-1">${escapeHtml(g.descricao)}</p><p class="text-[11px] text-slate-400">${g.data.split('-').reverse().join('/')}</p></div><div class="flex items-center gap-3"><span class="text-white font-bold">R$ ${g.valor.toFixed(2).replace('.', ',')}</span><button onclick="excluirGasto(${g.id})" class="text-red-400 hover:text-red-300"><i class="fa-regular fa-trash-can"></i></button></div>`;
+                container.appendChild(card);
+            });
+            document.getElementById('totalGastosMes').innerHTML = `R$ ${totalMes.toFixed(2).replace('.', ',')}`;
+            document.getElementById('mesReferencia').innerHTML = hoje.toLocaleString('pt-BR', { month: 'long', year: 'numeric' }).toUpperCase();
+        }
+
+        function escapeHtml(str) { if (!str) return ''; return str.replace(/[&<>]/g, function (m) { if (m === '&') return '&amp;'; if (m === '<') return '&lt;'; if (m === '>') return '&gt;'; return m; }); }
+
+        // ==================== MODAIS E IA SIMPLIFICADA ====================
+        function abrirModalVenda() { document.getElementById('modalVenda').classList.remove('hidden'); }
+        function fecharModalVenda() { document.getElementById('modalVenda').classList.add('hidden'); }
+        function abrirModalGasto() { document.getElementById('modalGasto').classList.remove('hidden'); }
+        function fecharModalGasto() { document.getElementById('modalGasto').classList.add('hidden'); }
+        function abrirModalIA() { document.getElementById('modalIA').classList.remove('hidden'); }
+        function fecharModalIA() { document.getElementById('modalIA').classList.add('hidden'); }
+
+        async function gerarAnaliseIA() {
+            const key = document.getElementById('geminiKey').value.trim();
+            const container = document.getElementById('retornoIA');
+            if (!key) { container.innerHTML = `<div class="text-amber-300 text-xs"><i class="fa-solid fa-key"></i> Insira sua chave Gemini</div>`; showToast("Chave da API necessária", "error"); return; }
+            if (vendas.length === 0) { container.innerHTML = `<div class="text-xs text-slate-400">Nenhuma venda para análise.</div>`; return; }
+            container.innerHTML = `<div class="flex gap-2 items-center"><i class="fa-solid fa-spinner fa-pulse"></i> Analisando carteira...</div>`;
+            const resumo = vendas.map(v => ({ cliente: v.cliente, parcelasAbertas: v.parcelas.filter(p => !p.paga).length, valorPendente: v.parcelas.filter(p => !p.paga).reduce((a, b) => a + b.valor, 0) }));
+            try {
+                const resposta = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${key}`, {
+                    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents: [{ parts: [{ text: `Analise risco de inadimplência: ${JSON.stringify(resumo)}. Dê 3 dicas curtas para cobrança.` }] }] })
+                });
+                const json = await resposta.json();
+                const texto = json?.candidates?.[0]?.content?.parts?.[0]?.text || "Resposta não disponível.";
+                container.innerHTML = `<div class="text-xs space-y-1">${texto.replace(/\n/g, '<br>')}</div>`;
+            } catch (error) { container.innerHTML = `<div class="text-red-400">Erro na IA. Verifique sua chave.</div>`; }
+        }
+
+        // ==================== TROCA DE ABAS ====================
+        const vendasDiv = document.getElementById('vendasSection');
+        const gastosDiv = document.getElementById('gastosSection');
+        const tabVendas = document.getElementById('tabVendasBtn');
+        const tabGastos = document.getElementById('tabGastosBtn');
+        const fabV = document.getElementById('fabVendas');
+        const fabG = document.getElementById('fabGastos');
+
+        function ativarAba(aba) {
+            if (aba === 'vendas') {
+                vendasDiv.classList.remove('hidden'); gastosDiv.classList.add('hidden');
+                tabVendas.classList.add('tab-active'); tabVendas.classList.remove('text-slate-400');
+                tabGastos.classList.remove('tab-active'); tabGastos.classList.add('text-slate-400');
+                fabV.classList.remove('hidden'); fabG.classList.add('hidden');
+                renderizarVendas();
+            } else {
+                vendasDiv.classList.add('hidden'); gastosDiv.classList.remove('hidden');
+                tabGastos.classList.add('tab-active'); tabGastos.classList.remove('text-slate-400');
+                tabVendas.classList.remove('tab-active'); tabVendas.classList.add('text-slate-400');
+                fabV.classList.add('hidden'); fabG.classList.remove('hidden');
+                renderizarGastos();
+            }
+        }
+        tabVendas.onclick = () => ativarAba('vendas');
+        tabGastos.onclick = () => ativarAba('gastos');
+
+        // Expor globalmente
+        window.salvarVenda = salvarVenda;
+        window.alternarParcela = alternarParcela;
+        window.excluirGasto = excluirGasto;
+        window.excluirTodosGastos = excluirTodosGastos;
+        window.exportarBackupCompleto = exportarBackupCompleto;
+        window.importarBackupCompleto = importarBackupCompleto;
+        window.abrirModalVenda = abrirModalVenda;
+        window.fecharModalVenda = fecharModalVenda;
+        window.abrirModalGasto = abrirModalGasto;
+        window.fecharModalGasto = fecharModalGasto;
+        window.abrirModalIA = abrirModalIA;
+        window.fecharModalIA = fecharModalIA;
+        window.gerarAnaliseIA = gerarAnaliseIA;
+
+        // Inicialização
+        renderizarVendas();
+        renderizarGastos();
+    </script>
+</body>
+</html>
